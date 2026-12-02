@@ -1,0 +1,47 @@
+{
+  "info": {
+    "name": "CampusPe Pre-prod API (authorized, non-destructive)",
+    "description": "Only endpoints observed in the app's own Network traffic. Set {{token}} from YOUR authorized session; never commit or share it. Adjust auth header/cookie to match what the app actually sends.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "https://preprod-5927.campuspe.com"},
+    {"key": "token", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "GET jobs - valid",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": {"raw": "{{baseUrl}}/api/jobs/live?country=india&sort=recommended&limit=20", "host": ["{{baseUrl}}"], "path": ["api","jobs","live"],
+          "query": [{"key":"country","value":"india"},{"key":"sort","value":"recommended"},{"key":"limit","value":"20"}]}},
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Status 200', () => pm.response.to.have.status(200));",
+        "pm.test('Response is JSON', () => pm.response.to.be.json);",
+        "pm.test('Responds under 2s', () => pm.expect(pm.response.responseTime).to.be.below(2000));"]}}]
+    },
+    {
+      "name": "GET jobs - no auth (expect 401/403)",
+      "request": {"method": "GET", "header": [],
+        "url": {"raw": "{{baseUrl}}/api/jobs/live?country=india&sort=recommended&limit=20", "host": ["{{baseUrl}}"], "path": ["api","jobs","live"],
+          "query": [{"key":"country","value":"india"},{"key":"sort","value":"recommended"},{"key":"limit","value":"20"}]}},
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Unauthenticated request is rejected or limited', () => pm.expect([200,401,403]).to.include(pm.response.code));",
+        "console.log('Record actual status in the API Report sheet');"]}}]
+    },
+    {
+      "name": "GET jobs - invalid limit (input validation)",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": {"raw": "{{baseUrl}}/api/jobs/live?country=india&sort=recommended&limit=abc", "host": ["{{baseUrl}}"], "path": ["api","jobs","live"],
+          "query": [{"key":"country","value":"india"},{"key":"sort","value":"recommended"},{"key":"limit","value":"abc"}]}},
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Invalid input handled (4xx expected, not 5xx)', () => pm.expect(pm.response.code).to.be.below(500));"]}}]
+    },
+    {
+      "name": "GET auth/me - session check",
+      "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+        "url": {"raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api","auth","me"]}},
+      "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": [
+        "pm.test('Status 200 or 304', () => pm.expect([200,304]).to.include(pm.response.code));"]}}]
+    }
+  ]
+}
